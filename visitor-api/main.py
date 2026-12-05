@@ -25,13 +25,21 @@ app.add_exception_handler(
 )
 
 def get_db_connection():
+    database_url = os.getenv("DATABASE_URL")
+
+    if database_url:
+        return psycopg.connect(database_url)
+
+    # Local development connection
     return psycopg.connect(
         host=os.getenv("DB_HOST"),
         port=os.getenv("DB_PORT"),
         dbname=os.getenv("DB_NAME"),
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD"),
-    )
+)
+
+
 
 
 # =====================================================
@@ -42,11 +50,14 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
+        "https://isanyacyberlab.com",
+        "https://www.isanyacyberlab.com",
     ],
-    allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_credentials=False,
+    allow_methods=["POST"],
     allow_headers=["Content-Type"],
 )
+
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
@@ -104,32 +115,7 @@ def root():
     }
 
 
-# =====================================================
-# TEST ENDPOINT
-# =====================================================
 
-@app.post("/api/visitor-logs/test")
-def test_visitor_log(visitor: VisitorLog):
-
-    return {
-        "message": "Input accepted",
-        "data": visitor
-    }
-
-
-# =====================================================
-# DATABASE TEST
-# =====================================================
-
-@app.get("/db-test")
-def database_test():
-
-    with get_db_connection() as connection:
-        pass
-
-    return {
-        "message": "PostgreSQL connection successful"
-    }
 
 
 # =====================================================
@@ -170,32 +156,3 @@ def create_visitor_log(request: Request, visitor: VisitorLog):
         }
     }
     
-@app.get("/api/visitor-logs")
-def get_visitor_logs():
-
-    with get_db_connection() as connection:
-
-        with connection.cursor() as cursor:
-
-            cursor.execute(
-                """
-                SELECT id, alias, message, created_at
-                FROM visitor_logs
-                ORDER BY created_at DESC
-                LIMIT 20
-                """
-            )
-
-            rows = cursor.fetchall()
-
-    return {
-        "logs": [
-            {
-                "id": row[0],
-                "alias": row[1],
-                "message": row[2],
-                "created_at": row[3],
-            }
-            for row in rows
-        ]
-    }
