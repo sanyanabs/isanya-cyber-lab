@@ -2,7 +2,9 @@
 import { useState } from "react";
 import "../styles/visitorLog.css";
 
+
 function VisitorLog() {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [alias, setAlias] = useState("");
   const [message, setMessage] = useState("");
 
@@ -32,7 +34,7 @@ function VisitorLog() {
 
     try {
       const response = await fetch(
-        "http://localhost:8000/api/visitor-logs",
+        `${API_BASE_URL}/api/visitor-logs`,
         {
           method: "POST",
           headers: {
